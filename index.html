@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro CGPA Calculator</title>
+    <style>
+        /* === UI/UX Design & Glassmorphism === */
+        :root {
+            --bg-color: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-accent: #0ea5e9;
+            --neon-glow: 0 0 10px rgba(14, 165, 233, 0.5);
+            --danger-color: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top left, #1e293b, var(--bg-color));
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .glass-container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--neon-accent);
+            text-shadow: var(--neon-glow);
+        }
+
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        select, input, button {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 12px 15px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--neon-accent);
+            box-shadow: var(--neon-glow);
+        }
+
+        /* Select options styling for better visibility in dropdown */
+        select option {
+            background: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        .row-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .subject-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+        }
+
+        .btn-add {
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--neon-accent);
+            border: 1px solid var(--neon-accent);
+        }
+
+        .btn-add:hover {
+            background: var(--neon-accent);
+            color: #000;
+            box-shadow: var(--neon-glow);
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+            padding: 12px;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger-color);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn-calc {
+            flex: 1;
+            background: var(--neon-accent);
+            color: #000;
+            font-size: 1.1rem;
+            box-shadow: var(--neon-glow);
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+        }
+
+        .btn-reset:hover {
+            background: var(--text-muted);
+            color: #000;
+        }
+
+        .results {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            justify-content: space-around;
+            border: 1px solid var(--glass-border);
+        }
+
+        .result-box {
+            text-align: center;
+        }
+
+        .result-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .result-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--neon-accent);
+            text-shadow: var(--neon-glow);
+        }
+
+        /* O(1) System Toggle via pure CSS logic */
+        #dynamic-rows.is-custom .grade-preset { display: none; }
+        #dynamic-rows.is-custom .grade-custom { display: block; }
+        #dynamic-rows:not(.is-custom) .grade-preset { display: block; }
+        #dynamic-rows:not(.is-custom) .grade-custom { display: none; }
+
+        .grade-custom { display: none; width: 100%; box-sizing: border-box;}
+        .grade-preset { width: 100%; box-sizing: border-box;}
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .subject-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .subject-name {
+                grid-column: span 2;
+            }
+            .btn-delete {
+                grid-column: span 2;
+            }
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-container">
+        <h2>CGPA Calculator</h2>
+
+        <div class="top-controls">
+            <select id="university-system">
+                <option value="standard">Public / Private Standard</option>
+                <option value="standard">National University</option>
+                <option value="custom">Custom Scale (Manual Entry)</option>
+            </select>
+            <button class="btn btn-add" id="add-row-btn">+ Add Subject</button>
+        </div>
+
+        <div class="row-container" id="dynamic-rows">
+            </div>
+
+        <div class="actions">
+            <button class="btn btn-reset" id="reset-btn">Reset All</button>
+            <button class="btn btn-calc" id="calc-btn">Calculate CGPA</button>
+        </div>
+
+        <div class="results">
+            <div class="result-box">
+                <div class="result-title">Total Credits</div>
+                <div class="result-value" id="out-credits">0</div>
+            </div>
+            <div class="result-box">
+                <div class="result-title">Final CGPA</div>
+                <div class="result-value" id="out-cgpa">0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Vanilla JS - Optimized for O(n) Time Complexity during calculation
+         * and O(1) Time Complexity for row insertion/deletion.
+         */
+
+        const rowContainer = document.getElementById('dynamic-rows');
+        const uniSystemSelect = document.getElementById('university-system');
+        const addRowBtn = document.getElementById('add-row-btn');
+        const calcBtn = document.getElementById('calc-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // Pre-defined HTML string for a single row to achieve O(1) insertion
+        const rowHTML = `
+            <div class="subject-row">
+                <input type="text" class="subject-name" placeholder="Subject (Optional)">
+                <select class="credit-val">
+                    <option value="1">1 Credit</option>
+                    <option value="1.5">1.5 Credits</option>
+                    <option value="2">2 Credits</option>
+                    <option value="3" selected>3 Credits</option>
+                    <option value="4">4 Credits</option>
+                </select>
+                <div class="grade-wrapper">
+                    <select class="grade-preset">
+                        <option value="4.0">A+ (4.00)</option>
+                        <option value="3.75">A (3.75)</option>
+                        <option value="3.5">A- (3.50)</option>
+                        <option value="3.25">B+ (3.25)</option>
+                        <option value="3.0">B (3.00)</option>
+                        <option value="2.75">B- (2.75)</option>
+                        <option value="2.5">C+ (2.50)</option>
+                        <option value="2.25">C (2.25)</option>
+                        <option value="2.0">D (2.00)</option>
+                        <option value="0.0">F (0.00)</option>
+                    </select>
+                    <input type="number" step="0.01" class="grade-custom" placeholder="Grade Pt (e.g. 3.8)">
+                </div>
+                <button class="btn btn-delete" title="Remove Row">✕</button>
+            </div>
+        `;
+
+        // O(1) Insertion logic
+        function addRow() {
+            rowContainer.insertAdjacentHTML('beforeend', rowHTML);
+        }
+
+        // Initialize with 4 default rows
+        function init() {
+            rowContainer.innerHTML = '';
+            for(let i=0; i<4; i++) addRow();
+            resetOutputs();
+        }
+
+        // O(1) Deletion using Event Delegation
+        rowContainer.addEventListener('click', function(e) {
+            if (e.target.classList.contains('btn-delete')) {
+                // Ensure at least 1 row remains
+                if(rowContainer.querySelectorAll('.subject-row').length > 1) {
+                    e.target.closest('.subject-row').remove();
+                } else {
+                    alert("Mama, at least ekta subject toh rakhte hobe!");
+                }
+            }
+        });
+
+        // Add Row Button Event
+        addRowBtn.addEventListener('click', addRow);
+
+        // O(1) Scale Toggle via pure CSS class mapping
+        uniSystemSelect.addEventListener('change', function() {
+            if(this.value === 'custom') {
+                rowContainer.classList.add('is-custom');
+            } else {
+                rowContainer.classList.remove('is-custom');
+            }
+        });
+
+        // O(n) Calculation Logic where n = number of DOM rows
+        // O(1) Space Complexity (only keeping track of running sums)
+        calcBtn.addEventListener('click', function() {
+            let totalCredits = 0;
+            let totalPoints = 0;
+            const isCustom = rowContainer.classList.contains('is-custom');
+            
+            const rows = rowContainer.querySelectorAll('.subject-row');
+            
+            for(let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const credit = parseFloat(row.querySelector('.credit-val').value);
+                let grade;
+
+                if (isCustom) {
+                    grade = parseFloat(row.querySelector('.grade-custom').value);
+                } else {
+                    grade = parseFloat(row.querySelector('.grade-preset').value);
+                }
+
+                // Only calculate valid inputs
+                if(!isNaN(credit) && !isNaN(grade)) {
+                    totalCredits += credit;
+                    totalPoints += (credit * grade);
+                }
+            }
+
+            const cgpa = totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : "0.00";
+            
+            // Output
+            document.getElementById('out-credits').innerText = totalCredits;
+            document.getElementById('out-cgpa').innerText = cgpa;
+        });
+
+        // Reset functionality
+        function resetOutputs() {
+            document.getElementById('out-credits').innerText = "0";
+            document.getElementById('out-cgpa').innerText = "0.00";
+        }
+
+        resetBtn.addEventListener('click', function() {
+            init();
+            uniSystemSelect.value = 'standard';
+            rowContainer.classList.remove('is-custom');
+        });
+
+        // Boot the app
+        init();
+    </script>
+</body>
+</html>
